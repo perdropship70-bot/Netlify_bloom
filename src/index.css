@@ -1,0 +1,116 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    @apply bg-cream text-charcoal antialiased;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  }
+  ::selection {
+    @apply bg-orange-500 text-white;
+  }
+}
+
+@layer utilities {
+  .font-display {
+    font-family: 'Sora', 'Inter', system-ui, sans-serif;
+  }
+}
+
+/* ---------- Keyframe animations ---------- */
+
+@keyframes float-y {
+  0%, 100% { transform: translateY(0) rotate(var(--float-rot, 0deg)); }
+  50% { transform: translateY(-18px) rotate(var(--float-rot, 0deg)); }
+}
+
+@keyframes letter-in {
+  from { opacity: 0; transform: translateY(24px) rotate(4deg); }
+  to { opacity: 1; transform: translateY(0) rotate(0deg); }
+}
+
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(36px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+@keyframes pulse-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(249, 115, 22, 0.45); }
+  50% { box-shadow: 0 0 0 14px rgba(249, 115, 22, 0); }
+}
+
+@keyframes spin-slow {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes bounce-in {
+  0% { transform: scale(0.3); opacity: 0; }
+  60% { transform: scale(1.08); opacity: 1; }
+  100% { transform: scale(1); }
+}
+
+@keyframes shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+
+.anim-float { animation: float-y 6s ease-in-out infinite; }
+.anim-float-slow { animation: float-y 9s ease-in-out infinite; }
+.anim-letter { display: inline-block; opacity: 0; animation: letter-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.anim-pulse-glow { animation: pulse-glow 2.2s ease-out infinite; }
+.anim-spin-slow { animation: spin-slow 22s linear infinite; }
+.anim-bounce-in { animation: bounce-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.anim-marquee { animation: marquee 28s linear infinite; }
+
+/* Scroll reveal */
+.reveal {
+  opacity: 0;
+  transform: translateY(36px);
+  transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1), transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+.reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-float, .anim-float-slow, .anim-pulse-glow, .anim-spin-slow, .anim-marquee { animation: none; }
+  .anim-letter { opacity: 1; animation: none; }
+  .reveal { opacity: 1; transform: none; transition: none; }
+}
+
+/* Fly-to-cart dot */
+.fly-dot {
+  position: fixed;
+  z-index: 90;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: #f97316;
+  pointer-events: none;
+  transition: transform 0.7s cubic-bezier(0.5, -0.2, 0.75, 0.4), opacity 0.7s ease-in;
+}
+
+/* Custom scrollbar for rails */
+.rail::-webkit-scrollbar { height: 6px; }
+.rail::-webkit-scrollbar-track { background: transparent; }
+.rail::-webkit-scrollbar-thumb { background: #fdba74; border-radius: 9999px; }
+
+.text-shimmer {
+  background: linear-gradient(110deg, #f97316 30%, #fdba74 45%, #f97316 60%);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: shimmer 3.5s linear infinite;
+}
