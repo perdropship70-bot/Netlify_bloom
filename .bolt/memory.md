@@ -2,35 +2,35 @@
 
 ## Product intent & audience
 
-- **Bloom Store** — animated e-commerce showcase site for a real Shopify shop (Home & Gadgets), built as a pitch sample for external Shopify theme implementation.
-- Primary audience: Uzbek-speaking shoppers; owner needs a polished, production-worthy showcase.
-- Checkout is demo-mode only — order flow ends with a success message, no real payments.
+- Pivot: store rebranded from "Bloom Store" to **"Qurilish Do'koni"** — a construction/building-materials e-commerce site (cement, paint, tile, brick, power & hand tools, insulation, etc.).
+- Distinguishable as a pitch sample evolving into a real multi-role shop: three user panels (client, admin, boss) with Google sign-in registration.
+- Audience: Uzbek-speaking shoppers; site now **4 languages** with prices in **UZS (so'm)** instead of USD.
 
 ## Brand personality & voice
 
-- Modern, energetic, premium-but-friendly retail feel; motion-driven "wow factor" is a core brand trait since the site doubles as a pitch sample.
-- Site copy is **Uzbek**; demo product names/titles are in **English** (mixed-language catalog data is accepted).
+- Keeps the modern, energetic, motion-driven feel; theme shifted to construction: solid, industrial, trustworthy.
+- Construction icon (Lucide `HardHat`/`Hammer`/`Building2`) replaces the flower logo icon; name "Qurilish Do'koni" (exact logo wording — Uzbek only vs bilingual — still unconfirmed).
 
 ## Visual design & UX direction
 
-- Palette: **orange primary** + warm cream backgrounds + near-black charcoal + **deep green accent** (resolved choice over teal).
-- Logo: text "Bloom Store" with flower icon (Lucide); lucide-react for all icons.
-- Motion patterns (implemented): hero with orange gradient, floating product imagery, letter-by-letter headline reveal, running marquee strip; scroll-triggered fade-in/slide-up sections; product card hover lift + image zoom; fly-to-cart animation; slide-in side cart drawer; header entrance + shrink/pin on scroll.
-- Layout: catalog with category filter tabs ("Barchasi / Uy jihozlari / Gadjetlar") and smooth transitions; product page with image gallery, color picker, countdown deal block, related products; testimonials, newsletter signup, footer.
-- Homepage has 3 auto-computed **Spotlight cards**: Bestseller (max sold count), Trending now (max views), Just landed (latest `addedAt`). Section hides gracefully if catalog is empty; cards update automatically as product data changes — no manual selection.
-- Fully responsive, mobile-first feel. Product imagery from Pexels (home goods & gadgets).
+- Design system and animations intentionally **unchanged** through the pivot: orange primary, scroll reveals, marquee, fly-to-cart, side cart drawer, Spotlight cards, category tabs.
+- Palette extends toward construction tones: to'q kulrang/siment (concrete gray), black metal, safety-yellow accents alongside existing orange/cream/charcoal/deep-green.
+- Header gains a language switcher (flag/code, e.g. O'zbek / Русский / English / +1 TBD); all copy moves into translation files; language choice persisted in browser.
+- Product data carries localized names (up to 4 languages) where feasible.
 
 ## Decisions, constraints & rationale
 
-- Vite + React + JSX + Tailwind; `@/` path alias; lucide-react only — no extra UI/icon packages (per `.bolt/prompt`; not restated further).
-- Structure/markup kept clean and theme-portable for the external Shopify migration.
-- Catalog restocked with **10 English demo products** (espresso machine, robot vacuum, earbuds, smart watch, etc.), prices in **USD**. Each product carries `soldCount`, `views`, `addedAt` — chosen so Spotlight cards can be derived and these fields map naturally to Shopify metafields on migration.
-- Cart/checkout is frontend demo state; discount code wired in demo (stored as feature, value omitted).
-- Product data: hardcoded demo list (resolved over Supabase).
-- Build succeeds; full flow (add to cart, filtering, checkout, Spotlight cards) works.
+- Rebrand sequence agreed: rebrand + products + so'm prices → i18n (4 langs) → Google auth → Supabase schema → three panels → build/verify.
+- Auth: Google sign-in via Supabase ("Continue with Google" button); requires user-side Google Cloud Client ID setup (guided). No credentials stored in memory.
+- Roles stored in DB: **client** (orders, cart, favorites, profile), **admin** (product CRUD, order status flow: yangi → yuboriladi → yetkazildi, customer list), **boss** (admin rights + sales stats, top products, daily reports, appoint/remove admins). Boss determination method not yet decided.
+- Supabase replaces hardcoded demo product list; catalog reads from DB. Row-level security: clients see only own orders; only admin/boss can modify products.
+- Existing product fields (`soldCount`, `views`, `addedAt`) retained so auto Spotlight cards keep working and map to Shopify metafields later.
+- Structure kept migration-friendly for the external Shopify adaptation.
 
 ## Open questions & assumptions
 
-- All prior open questions resolved (demo data, Uzbek UI language, English product names, flower logo, deep green accent).
-- Assumption: Shopify theme adaptation will be done externally by Claude; keep components migration-friendly and data fields Shopify-mappable.
-- Pending: user to verify preview — especially the new Spotlight cards, restocked catalog, filters, and cart/checkout flow.
+- Which 4th language (Qoraqalpoq, Tojik, Turk, or other) — awaiting user choice alongside O'zbek/Russian/English.
+- How the Boss is designated: pinned owner email (preferred, safer) vs first registrant — unresolved.
+- Logo naming: "Qurilish Do'koni", "Construction Store", or bilingual combination — unresolved.
+- Assumption: Shopify migration goal may be softening now that Supabase backend + panels are planned; confirm whether Shopify pitch still matters.
+- Pending implementation of all six plan stages; nothing built yet for the pivot.
