@@ -7,17 +7,37 @@ import { CartDrawer } from '@/components/CartDrawer';
 import { DealBlock, Testimonials, Newsletter } from '@/components/Sections';
 import { SpotlightCards } from '@/components/SpotlightCards';
 import { Footer } from '@/components/Footer';
-import { products, type CartItem, type Product } from '@/data/products';
+import { AuthModal } from '@/components/AuthModal';
+import { Panel } from '@/components/Panel';
+import { AuthProvider, useAuth } from '@/lib/AuthContext';
+import { LangProvider, useLang } from '@/lib/LangContext';
+import { useProducts, saveCart, loadCart } from '@/lib/products';
 import { flyToCart } from '@/lib/hooks';
+import type { CartItem, Product } from '@/data/products';
 
-type Route = { page: 'home' } | { page: 'product'; product: Product };
+type Route = { page: 'home' } | { page: 'product'; product: Product } | { page: 'panel' };
 
-export default function App() {
+function Shell() {
+  const { lang, t } = useLang();
+  const { user, profile, loading: authLoading } = useAuth();
+  const { products, loading: productsLoading, error: productsError } = useProducts(lang);
+
   const [route, setRoute] = useState<Route>({ page: 'home' });
   const [cart, setCart] = useState<CartItem[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
+  const [authOpen, setAuthOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [catalogFilter, setCatalogFilter] = useState<string>('all');
+  const [searchQuery, setSearchQuery] = useState('');
   const cartBtnRef = useCallback(() => document.querySelector<HTMLElement>('[aria-label="Open cart"]'), []);
+
+  useEffect(() => {
+    if (user) setCart(loadCart(user.id));
+  }, [user]);
+
+  useEffect(() => {
+    if (user && cart.length) void saveCart(user.id, cart);
+  }, [cart, user]);
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -35,10 +55,10 @@ export default function App() {
       }
       return [...prev, { product: p, quantity: 1 }];
     });
-    showToast(`${p.name} added to cart`);
+    showToast(`${p.name} ${t.added_to_cart}`);
   };
 
-  const changeQty = (id: number, delta: number) => {
+  const changeQty = (id: string | number, delta: number) => {
     setCart((prev) =>
       prev
         .map((i) =>
@@ -57,8 +77,7 @@ export default function App() {
       return;
     }
     if (hash.startsWith('#catalog?cat=')) {
-      const cat = hash.split('=')[1] as 'home' | 'gadgets';
-      setCatalogFilter(cat);
+      setCatalogFilter(hash.split('=')[1]);
       if (route.page !== 'home') setRoute({ page: 'home' });
       requestAnimationFrame(() =>
         document.querySelector('#catalog')?.scrollIntoView({ behavior: 'smooth' })
@@ -77,8 +96,6 @@ export default function App() {
     if (el) el.scrollIntoView({ behavior: 'smooth' });
   };
 
-  const [catalogFilter, setCatalogFilter] = useState<'all' | 'home' | 'gadgets'>('all');
-
   useEffect(() => {
     document.body.style.overflow = cartOpen ? 'hidden' : '';
     return () => {
@@ -88,9 +105,61 @@ export default function App() {
 
   const cartCount = cart.reduce((s, i) => s + i.quantity, 0);
 
+  const goPanel = () => {
+    if (!user) {
+      setAuthOpen(true);
+      return;
+    }
+    setRoute({ page: 'panel' });
+    window.scrollTo({ top: 0 });
+  };
+
+  const visibleProducts = searchQuery
+    ? products.filter((p) => p.name.toLowerCase().includes(searchQuery.toLowerCase()))
+    : products;
+
+  if (authLoading) {
+    return (
+      <div className="grid min-h-screen place-items-center bg-cream">
+        <div className="h-10 w-10 animate-spin rounded-full border-4 border-primary-200 border-t-primary-500" />
+      </div>
+    );
+  }
+
+  if (route.page === 'panel') {
+    if (!user || !profile) {
+      return (
+        <div className="grid min-h-screen place-items-center bg-cream">
+          <AuthModal open onClose={() => setRoute({ page: 'home' })} />
+        </div>
+      );
+    }
+    return (
+      <Panel
+        onBack={() => {
+          setRoute({ page: 'home' });
+          window.scrollTo({ top: 0 });
+        }}
+      />
+    );
+  }
+
   return (
     <div className="min-h-screen">
-      <Header cartCount={cartCount} onOpenCart={() => setCartOpen(true)} onNavigate={navigate} />
+      <Header
+        cartCount={cartCount}
+        onOpenCart={() => setCartOpen(true)}
+        onNavigate={navigate}
+        onOpenAuth={() => setAuthOpen(true)}
+        onOpenPanel={goPanel}
+        onSearch={(q) => {
+          setSearchQuery(q);
+          if (route.page !== 'home') setRoute({ page: 'home' });
+          requestAnimationFrame(() =>
+            document.querySelector('#catalog')?.scrollIntoView({ behavior: 'smooth' })
+          );
+        }}
+      />
 
       {route.page === 'product' ? (
         <ProductDetail
@@ -108,9 +177,15 @@ export default function App() {
           <Hero onShop={() => navigate('#catalog')} />
           <PerksStrip />
           <SpotlightCards products={products} onAdd={handleAdd} onOpen={(p) => setRoute({ page: 'product', product: p })} />
-          <NewArrivals onAdd={handleAdd} onOpen={(p) => setRoute({ page: 'product', product: p })} />
-          <Catalog filter={catalogFilter} onFilterChange={setCatalogFilter} onAdd={handleAdd} onOpen={(p) => setRoute({ page: 'product', product: p })} />
-          <DealBlock onAdd={handleAdd} onOpen={(p) => setRoute({ page: 'product', product: p })} />
+          <NewArrivals products={products} onAdd={handleAdd} onOpen={(p) => setRoute({ page: 'product', product: p })} />
+          <Catalog
+            products={visibleProducts}
+            filter={catalogFilter}
+            onFilterChange={setCatalogFilter}
+            onAdd={handleAdd}
+            onOpen={(p) => setRoute({ page: 'product', product: p })}
+          />
+          <DealBlock products={products} onAdd={handleAdd} onOpen={(p) => setRoute({ page: 'product', product: p })} />
           <Testimonials />
           <Newsletter />
         </main>
@@ -127,6 +202,8 @@ export default function App() {
         onClear={() => setCart([])}
       />
 
+      <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} />
+
       {/* toast */}
       <div
         className={`fixed bottom-6 left-1/2 z-[60] -translate-x-1/2 transition-all duration-300 ${
@@ -141,5 +218,15 @@ export default function App() {
         </p>
       </div>
     </div>
+  );
+}
+
+export default function App() {
+  return (
+    <LangProvider>
+      <AuthProvider>
+        <Shell />
+      </AuthProvider>
+    </LangProvider>
   );
 }

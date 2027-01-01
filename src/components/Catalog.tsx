@@ -1,62 +1,66 @@
-import { LayoutGrid, Sofa, Cpu, PackageOpen } from 'lucide-react';
+import { LayoutGrid, Hammer, PaintRoller, Truck, PackageOpen } from 'lucide-react';
 import { useMemo, useRef } from 'react';
-import { products, type Product } from '@/data/products';
+import type { Product } from '@/data/products';
 import { ProductCard } from '@/components/ProductCard';
 import { useReveal } from '@/lib/hooks';
+import { useLang } from '@/lib/LangContext';
 
-type Filter = 'all' | 'home' | 'gadgets';
+type Filter = string;
 
-const tabs: { key: Filter; label: string; icon: typeof LayoutGrid }[] = [
-  { key: 'all', label: 'All', icon: LayoutGrid },
-  { key: 'home', label: 'Home Goods', icon: Sofa },
-  { key: 'gadgets', label: 'Gadgets', icon: Cpu },
+const tabs: { key: string; labelKey: 'cat_all' | 'cat_materials' | 'cat_tools' | 'cat_finishing' | 'cat_equipment'; icon: typeof LayoutGrid }[] = [
+  { key: 'all', labelKey: 'cat_all', icon: LayoutGrid },
+  { key: 'materials', labelKey: 'cat_materials', icon: Hammer },
+  { key: 'tools', labelKey: 'cat_tools', icon: Truck },
+  { key: 'finishing', labelKey: 'cat_finishing', icon: PaintRoller },
+  { key: 'equipment', labelKey: 'cat_equipment', icon: PackageOpen },
 ];
 
 export function Catalog({
+  products,
   filter,
   onFilterChange,
   onAdd,
   onOpen,
 }: {
+  products: Product[];
   filter: Filter;
   onFilterChange: (f: Filter) => void;
   onAdd: (p: Product, el: HTMLElement | null) => void;
   onOpen: (p: Product) => void;
 }) {
+  const { t } = useLang();
   const railRef = useRef<HTMLDivElement>(null);
   const sectionRef = useReveal();
 
   const filtered = useMemo(
     () => (filter === 'all' ? products : products.filter((p) => p.category === filter)),
-    [filter]
+    [filter, products]
   );
 
   return (
     <section id="catalog" ref={sectionRef} className="mx-auto max-w-7xl scroll-mt-24 px-4 py-20 sm:px-6">
       <div className="reveal flex flex-col items-start justify-between gap-6 sm:flex-row sm:items-end">
         <div>
-          <p className="text-sm font-bold uppercase tracking-widest text-primary-600">Catalog</p>
+          <p className="text-sm font-bold uppercase tracking-widest text-primary-600">{t.cart}</p>
           <h2 className="font-display mt-2 text-3xl font-extrabold tracking-tight text-charcoal sm:text-4xl">
-            Pick what speaks to you
+            {t.catalog_title}
           </h2>
-          <p className="mt-2 max-w-md text-ink/70">
-            Every product is tested, warrantied and hand-picked with care.
-          </p>
+          <p className="mt-2 max-w-md text-ink/70">{t.catalog_sub}</p>
         </div>
 
-        <div className="flex rounded-full bg-white p-1.5 shadow-card ring-1 ring-charcoal/5">
-          {tabs.map((t) => (
+        <div className="flex flex-wrap rounded-full bg-white p-1.5 shadow-card ring-1 ring-charcoal/5">
+          {tabs.map((tab) => (
             <button
-              key={t.key}
-              onClick={() => onFilterChange(t.key)}
+              key={tab.key}
+              onClick={() => onFilterChange(tab.key)}
               className={`flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold transition-all duration-300 ${
-                filter === t.key
+                filter === tab.key
                   ? 'bg-primary-500 text-white shadow-card'
                   : 'text-ink hover:text-primary-600'
               }`}
             >
-              <t.icon className="h-4 w-4" />
-              {t.label}
+              <tab.icon className="h-4 w-4" />
+              {t[tab.labelKey]}
             </button>
           ))}
         </div>
@@ -78,17 +82,14 @@ export function Catalog({
           <span className="grid h-16 w-16 place-items-center rounded-2xl bg-primary-100 text-primary-500">
             <PackageOpen className="h-8 w-8" />
           </span>
-          <h3 className="font-display text-xl font-bold text-charcoal">The shelf is being restocked</h3>
-          <p className="max-w-sm text-sm leading-relaxed text-ink/60">
-            Our catalog is synced live from the store — fresh products are on their way.
-            Check back soon, or browse the collections once they land.
-          </p>
+          <h3 className="font-display text-xl font-bold text-charcoal">{t.empty_catalog_title}</h3>
+          <p className="max-w-sm text-sm leading-relaxed text-ink/60">{t.empty_catalog_text}</p>
         </div>
       )}
 
       {filtered.length > 0 && (
         <p ref={railRef} className="mt-8 text-center text-sm text-ink/50">
-          {filtered.length} products shown — fresh arrivals land every week
+          {filtered.length} {t.shown_count}
         </p>
       )}
     </section>
@@ -96,12 +97,15 @@ export function Catalog({
 }
 
 export function NewArrivals({
+  products,
   onAdd,
   onOpen,
 }: {
+  products: Product[];
   onAdd: (p: Product, el: HTMLElement | null) => void;
   onOpen: (p: Product) => void;
 }) {
+  const { t } = useLang();
   const ref = useReveal();
   const newest = [...products].sort((a, b) => b.addedAt - a.addedAt).slice(0, 6);
 
@@ -112,16 +116,16 @@ export function NewArrivals({
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
         <div className="reveal flex items-end justify-between gap-4">
           <div>
-            <p className="text-sm font-bold uppercase tracking-widest text-primary-600">Shelf</p>
+            <p className="text-sm font-bold uppercase tracking-widest text-primary-600">{t.spotlight_new}</p>
             <h2 className="font-display mt-2 text-3xl font-extrabold tracking-tight text-charcoal sm:text-4xl">
-              New arrivals
+              {t.arrivals_title}
             </h2>
           </div>
           <button
             onClick={() => document.querySelector('#catalog')?.scrollIntoView({ behavior: 'smooth' })}
             className="hidden shrink-0 items-center gap-1.5 rounded-full border border-primary-300 px-5 py-2.5 text-sm font-semibold text-primary-700 transition-colors hover:bg-primary-500 hover:text-white sm:flex"
           >
-            View all
+            {t.arrivals_all}
           </button>
         </div>
 
